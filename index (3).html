@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warisan Sabah: Cozy Cultural Hub</title>
+<style>
+  :root{
+    --cream:#fff6e6; --paper:#fffaf0; --brown:#5a3e2b; --soft:#8a6d56;
+    --clay:#d9764a; --leaf:#6f9a5b; --sea:#4f9da6; --gold:#e9b44c; --line:#ecd9bb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#f6c89f;color:var(--brown);
+    font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  .card{background:var(--paper);border:2px solid var(--line);border-radius:22px;box-shadow:0 10px 30px rgba(90,50,20,.22)}
+  button{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--line);background:var(--cream);border-radius:14px;padding:8px 14px}
+  button:hover{border-color:var(--gold)}
+  button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+  .hidden{display:none!important}
+
+  #title{position:fixed;top:14px;left:14px;padding:12px 18px;max-width:min(340px,55vw)}
+  #title h1{font-size:18px}
+  #title p{font-size:12px;color:var(--soft);margin-top:4px}
+  #journal{position:fixed;top:14px;right:14px;padding:12px 14px;text-align:center}
+  #journal h2{font-size:14px;margin-bottom:8px}
+  .stamps{display:flex;gap:8px;justify-content:center}
+  .stamp{width:46px;height:46px;border-radius:50%;border:2px dashed #cdb48f;display:grid;place-items:center;
+    font-size:11px;font-weight:800;color:#b59b77}
+  .stamp.on{border:3px double #fff;background:var(--c);color:#fff;transform:rotate(-9deg);animation:pop .5s}
+  @keyframes pop{0%{transform:scale(2.2) rotate(20deg);opacity:0}100%{transform:scale(1) rotate(-9deg);opacity:1}}
+  #count{font-size:12px;margin-top:6px;color:var(--soft)}
+  #tools{display:flex;gap:6px;margin-top:8px;justify-content:center}
+  #tools button{font-size:12px;padding:4px 10px}
+
+  #prompt{position:fixed;transform:translate(-50%,-100%);padding:10px 16px;white-space:nowrap;font-weight:700;font-size:14px}
+  #prompt kbd{background:var(--brown);color:var(--cream);border-radius:7px;padding:1px 8px;font-family:inherit}
+
+  #overlay{position:fixed;inset:0;background:rgba(70,40,20,.38);display:grid;place-items:center;padding:14px;z-index:10}
+  #modal{width:min(560px,100%);max-height:92vh;overflow:auto;padding:22px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .head h2{font-size:22px;color:var(--c)}
+  .head small{color:var(--soft)}
+  h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px;color:var(--soft)}
+  #modal p{font-size:14px;line-height:1.55;margin-top:10px}
+  .ms{color:var(--soft);font-style:italic}
+  .phrase{display:flex;align-items:center;gap:10px;background:var(--cream);border-radius:14px;padding:9px 12px;margin-bottom:6px}
+  .phrase div{flex:1;font-size:14px}
+  .phrase em{display:block;font-size:12px;color:var(--soft)}
+  .note{font-size:12px!important;color:var(--soft)}
+  .options{display:grid;gap:8px;margin-top:8px}
+  .options button{text-align:left}
+  .options button.right{background:#dcefd0;border-color:var(--leaf)}
+  .options button.wrong{background:#fbe0d3;border-color:var(--clay)}
+  #feedback{min-height:22px;font-weight:700}
+
+  #banner{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;text-align:center;padding:28px 30px;width:min(460px,92vw)}
+  #banner h2{font-size:26px;color:var(--clay)}
+  #banner p{margin:10px 0 16px}
+  .confetti{position:fixed;top:-12px;width:9px;height:14px;border-radius:3px;z-index:19;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+
+  #toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);padding:9px 16px;font-size:13px;z-index:30;max-width:90vw;text-align:center}
+  #help{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:12px;width:max-content;max-width:94vw;text-align:center}
+  #stick,#act{display:none;position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));z-index:5;touch-action:none;user-select:none}
+  #stick{left:18px;width:110px;height:110px;border-radius:50%;background:rgba(255,246,230,.65);border:2px solid var(--line)}
+  #knob{position:absolute;left:31px;top:31px;width:44px;height:44px;border-radius:50%;background:var(--clay)}
+  #act{right:18px;width:74px;height:74px;border-radius:50%;font-weight:800}
+  @media (pointer:coarse){ #stick,#act{display:block} #help{display:none} }
+  @media (max-width:600px){ #title{max-width:calc(100vw - 210px)} #title p{display:none} #title h1{font-size:13px} #journal{padding:10px} .stamp{width:34px;height:34px;font-size:9px} }
+  @media (prefers-reduced-motion:reduce){ .stamp.on{animation:none} .confetti{display:none} }
+
+  #menu,#pause{position:fixed;inset:0;display:grid;place-items:center;padding:16px;z-index:40;overflow:auto}
+  #menu{background:linear-gradient(180deg,rgba(60,30,30,.15),rgba(60,30,30,.6))}
+  #pause{background:rgba(40,20,20,.55)}
+  .panel{width:min(400px,100%);padding:24px;text-align:center;display:grid;gap:10px;animation:rise .5s ease}
+  .panel h1{font-size:30px;color:var(--clay);line-height:1.15}
+  .big{font-size:17px;font-weight:800;padding:12px}
+  .primary{background:var(--clay);border-color:var(--clay);color:#fff}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;text-align:left}
+  select{font:inherit;padding:6px;border-radius:10px;border:2px solid var(--line);background:var(--cream);color:var(--brown);max-width:200px}
+  input[type=range]{accent-color:var(--clay);width:180px}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}}
+  #story{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);width:min(560px,92vw);padding:18px;text-align:center;z-index:35}
+  #story p{margin-bottom:10px;line-height:1.5}
+  .bars{position:fixed;left:0;right:0;top:0;height:0;background:#1c100c;z-index:34;transition:height .6s}
+  .bars.b{top:auto;bottom:0}
+  body.cine .bars{height:6vh}
+  #fade{position:fixed;inset:0;background:#2a170f;opacity:0;pointer-events:none;z-index:50;transition:opacity .35s}
+  #fade.on{opacity:1}
+  #hud{position:fixed;left:14px;bottom:14px;display:flex;gap:8px;align-items:center;padding:8px 10px;z-index:6}
+  #viz{display:block}
+  #roomTop{position:fixed;top:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;z-index:6}
+  #roomTop h2{font-size:17px;margin-right:auto;color:var(--c)}
+  #slots{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);width:min(720px,96vw);display:grid;grid-template-columns:repeat(3,1fr);gap:8px;z-index:6}
+  #slots button{background:var(--paper);font-size:12px;line-height:1.4}
+  #slots button b{display:block;font-size:14px}
+  #slots button.on{background:var(--c);border-color:#fff;color:#fff}
+  body:not(.playing) #title,body:not(.playing) #journal,body:not(.playing) #help,body:not(.playing) #stick,body:not(.playing) #act{display:none!important}
+  body:not(.playing):not(.inroom) #hud{display:none}
+  body.night{background:#161a3a}
+  @media (pointer:coarse){ #hud{bottom:auto;top:110px} body.inroom #hud{top:auto;bottom:14px} }
+</style>
+</head>
+<body>
+
+<div id="title" class="card">
+  <h1>Warisan Sabah: Cozy Cultural Hub</h1>
+  <p>Terokai kampung, masuk bilik warisan dan kumpul 4 Cop Warisan. Tiada had masa.</p>
+</div>
+
+<div id="journal" class="card">
+  <h2>Jurnal Warisan</h2>
+  <div class="stamps" id="stamps"></div>
+  <div id="count" aria-live="polite"></div>
+  <div id="tools">
+    <button id="pauseBtn">⏸ Menu</button>
+  </div>
+</div>
+
+<div id="prompt" class="card hidden"></div>
+<div id="help" class="card">WASD / Anak panah: jalan · Seret atau Q / E: pusing kamera · E dekat cahaya: masuk bilik · Esc: menu</div>
+<div id="stick"><div id="knob"></div></div>
+<button id="act">E</button>
+<div id="overlay" class="hidden"><div id="modal" class="card" role="dialog" aria-modal="true"></div></div>
+<div id="banner" class="card hidden">
+  <h2>Tahniah! Jurnal Lengkap</h2>
+  <p>Anda telah mengumpul keempat-empat Cop Warisan. Terima kasih kerana melawat Kadazan-Dusun, Bajau Laut, Bajau Darat dan Murut.</p>
+  <button id="keepBtn">Terus meneroka</button>
+</div>
+<div id="toast" class="card hidden" role="status"></div>
+
+<div id="menu"><div class="card panel">
+  <h1>Warisan Sabah</h1><p>Cozy Cultural Hub</p>
+  <button class="big primary" id="playBtn">▶ Mula</button>
+  <button class="big" id="resumeBtn">⏩ Sambung</button>
+  <button class="big" id="settingsBtn">⚙ Muzik &amp; Mod</button>
+</div></div>
+<div id="pause" class="hidden"><div class="card panel" role="dialog" aria-label="Tetapan">
+  <h1>Menu</h1>
+  <label class="row">Muzik latar <select id="track"></select></label>
+  <label class="row">Lagu sendiri <input type="file" id="file" accept="audio/*" style="max-width:190px"></label>
+  <label class="row">Kelantangan <input type="range" id="vol" min="0" max="1" step="0.05"></label>
+  <button id="modeBtn"></button>
+  <button class="big primary" id="backBtn">Sambung</button>
+  <button id="homeBtn">Skrin utama</button>
+</div></div>
+<div id="story" class="card hidden"><p id="storyText"></p><button id="nextBtn" class="primary">Seterusnya</button> <button id="skipBtn">Langkau</button></div>
+<div class="bars"></div><div class="bars b"></div>
+<div id="hud" class="card"><button id="nightBtn" aria-label="Siang atau malam">🌙</button><canvas id="viz" width="90" height="30"></canvas></div>
+<div id="roomTop" class="card hidden"><h2 id="roomName"></h2><button id="infoBtn">📖 Info &amp; Kuiz</button><button id="allBtn">💃 Tari semua</button><button id="roomMenuBtn">⏸</button><button id="exitBtn">⬅ Keluar</button></div>
+<div id="slots" class="hidden"></div>
+<div id="fade"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* =====================================================================
+   1. YOUR ASSETS  (the only block you need to edit to swap in your files)
+   ---------------------------------------------------------------------
+   MODELS: put a path to a .glb to replace a placeholder shape.
+     e.g.  kadazanHouse: 'models/kadazan_house.glb'
+     Export from Blender with the origin at the BOTTOM CENTRE of the model,
+     1 Blender unit = 1 game unit, front facing Blender's -Y axis.
+   AUDIO: put a path to a .mp3 / .wav (ambient here, phrases in section 2).
+   NOTE: browsers block loading .glb files from a double-clicked page.
+     Once you add models, run a local server (VS Code "Live Server").
+   ===================================================================== */
+const MODELS = {
+  player: null,          // optional animations named "Idle" and "Walk" are played automatically
+  kadazanHouse: null,
+  gong: null,
+  basket: null,
+  lepaBoat: null,
+  wovenStall: null,
+  muruthouse: null,
+  bambooStall: null,
+  tree: null,
+  elder: null,           // NPC used in all three zones
+};
+const AMBIENT_MUSIC = null;   // e.g. 'audio/ambient_village.mp3'
+
+/* =====================================================================
+   2. CULTURAL CONTENT
+   Phrases come from public community/learner sources and vary by district
+   and sub-group. PLEASE CHECK THEM WITH A NATIVE SPEAKER before release.
+   To add voice-over: audio: 'audio/kadazan_hello.mp3'
+   ===================================================================== */
+const ZONES = [
+  {
+    id:'kadazan', attire:['#1f1b22','#c0392b','#e9b44c'],
+    slots:[
+      { tool:'Tagung (gong)', kind:'gong', dance:'Sumazau', move:'sumazau', audio:null },
+      { tool:'Sompoton', kind:'reed', dance:'Sumazau Sompoton', move:'sumazau2', audio:null },
+      { tool:'Tongkungon', kind:'string', dance:'Magarang', move:'magarang', audio:null },
+    ], short:'KD', name:'Kadazan-Dusun Corner', color:'#c9822e',
+    sub:'Paddy fields, harvest baskets and gongs',
+    spot:[-17, 2],
+    en:'The Kadazan-Dusun are Sabah\'s largest indigenous community, with deep roots in rice farming. Every May they celebrate Kaamatan, the harvest festival, giving thanks for the paddy. The legend of Huminodun tells of a maiden whose sacrifice became the first rice. Gongs set the rhythm for the graceful Sumazau dance.',
+    ms:'Kaum Kadazan-Dusun meraikan Pesta Kaamatan pada bulan Mei sebagai tanda syukur atas hasil tuaian padi.',
+    phrases:[
+      { text:'Kopivosian', say:'koh-pee-VOH-see-an', mean:'Hello / greetings', audio:null },
+      { text:'Kotohuadan', say:'koh-toh-hoo-AH-dan', mean:'Thank you', audio:null },
+      { text:'Onu abal nu?', say:'OH-noo AH-bal noo', mean:'How are you?', audio:null },
+    ],
+    source:'Coastal Kadazan forms (Omniglot).',
+    quiz:{ q:'What does the Kaamatan festival give thanks for?',
+      options:['The rice harvest','A new fishing boat','The start of the rainy season'], answer:0,
+      hint:'Look at the fields around you.' },
+  },
+  {
+    id:'bajau', room:'Bajau Laut', attire:['#7b2f6b','#f2c14e','#3f8f99'],
+    slots:[
+      { tool:'Kulintangan', kind:'kulintang', dance:'Igal-Igal', move:'igal', audio:null },
+      { tool:'Agung', kind:'gong', dance:'Igal Limbayan', move:'limbai', audio:null },
+      { tool:'Tambul (gendang)', kind:'drum', dance:'Igal Lellang', move:'lellang', audio:null },
+    ], short:'BL', name:'Bajau Laut Waterfront', color:'#3f8f99',
+    sub:'The pier, the lepa boat and woven colours',
+    spot:[24.5, 0],
+    en:'The Bajau (Sama) communities of Sabah are diverse. On the east coast, especially around Semporna, the Bajau Laut have a seafaring heritage and are known for the lepa, a beautifully carved wooden boat that once served as a floating home. Semporna\'s Regatta Lepa festival shows them off with bright sails.',
+    ms:'Lepa ialah perahu tradisional masyarakat Bajau di Semporna, dan diraikan dalam Regatta Lepa.',
+    phrases:[
+      { text:'Magsukul', say:'mag-SOO-kool', mean:'Thank you', audio:null },
+      { text:'Buwattingga na ka?', say:'boo-wat-TING-ga na ka', mean:'How are you?', audio:null },
+      { text:'Ahap subu', say:'AH-hap SOO-boo', mean:'Good morning', audio:null },
+    ],
+    source:'Sinama forms (sinama.org and a learner blog). Bajau Darat speech differs.',
+    quiz:{ q:'What is a lepa?',
+      options:['A woven food cover','A traditional wooden boat','A harvest dance'], answer:1,
+      hint:'It is bobbing beside the pier.' },
+  },
+  {
+    id:'murut', attire:['#7a2e25','#e9d7a0','#2f2a22'],
+    slots:[
+      { tool:'Tagunggak', kind:'bamboo', dance:'Magunatip', move:'magunatip', audio:null },
+      { tool:'Agung', kind:'gong', dance:'Angalang', move:'angalang', audio:null },
+      { tool:'Gendang', kind:'drum', dance:'Lansaran', move:'lansaran', audio:null },
+    ], short:'MR', name:'Murut Forest Longhouse', color:'#5f8a4c',
+    sub:'Timber, bamboo craft and the deep green border',
+    spot:[0, -18],
+    en:'The Murut live mainly in Sabah\'s interior, around Tenom, Keningau and Nabawan. Many traditions grew from forest life: longhouse living, blowpipes and skilled bamboo work. In celebrations, dancers bounce on the lansaran, a springy wooden floor, and step between clapping bamboo poles in the Magunatip.',
+    ms:'Lansaran ialah lantai kayu anjal yang digunakan untuk melompat semasa tarian dan perayaan Murut.',
+    phrases:[
+      { text:'Ka\'ansayan ra susuab', say:'ka-an-SA-yan ra soo-SOO-ab', mean:'Good morning', audio:null },
+      { text:'Aun kabar mu?', say:'ah-OON KA-bar moo', mean:'How are you?', audio:null },
+      { text:'Aun inggalan mu?', say:'ah-OON ing-GA-lan moo', mean:'What is your name?', audio:null },
+    ],
+    source:'From a single learner blog, dialect not stated. Verify these first.',
+    quiz:{ q:'What is a lansaran?',
+      options:['A bamboo water carrier','A type of rice wine jar','A springy wooden floor for jumping and dancing'], answer:2,
+      hint:'Look for the low wooden platform.' },
+  },
+  {
+    id:'bajaudarat', room:'Bajau Darat', attire:['#1c1c22','#d9a521','#8e2f3c'], short:'BD', name:'Bajau Darat Horse Village', color:'#a8506a',
+    sub:'Kota Belud, horses and the cowboys of the East',
+    spot:[0, 17],
+    slots:[
+      { tool:'Kulintangan', kind:'kulintang', dance:'Limbai', move:'limbai', audio:null },
+      { tool:'Gandang', kind:'drum', dance:'Runsai', move:'runsai', audio:null },
+      { tool:'Gong', kind:'gong', dance:'Kuda Pasu', move:'kudapasu', audio:null },
+    ],
+    en:'The Bajau of the West Coast, often called Bajau Samah, live largely on land, with Kota Belud as a well-known home. Skilled horse riders, they are known as the "cowboys of the East". At the yearly Tamu Besar, riders and their horses appear in richly coloured costume. Kuda Pasu is a dance inspired by this horse culture.',
+    ms:'Masyarakat Bajau Samah di Kota Belud terkenal sebagai "koboi Timur" kerana kemahiran menunggang kuda.',
+    phrases:[
+      { text:'Yan abar?', say:'yan AH-bar', mean:'How are you?', audio:null },
+      { text:'Salam sensaung', say:'SA-lam sen-SA-ung', mean:'Good morning', audio:null },
+      { text:'Terimo kasih', say:'te-REE-mo KA-seh', mean:'Thank you', audio:null },
+    ],
+    source:'West Coast forms from community blogs; they vary by district.',
+    quiz:{ q:'What are the Bajau of Kota Belud well known for?',
+      options:['Deep-sea diving','Horse riding','Blowpipe making'], answer:1,
+      hint:'Look at the animals around you.' },
+  },
+];
+
+/* =====================================================================
+   3. RENDERER, SCENE, GOLDEN-HOUR LIGHT
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#f6c89f');
+scene.fog = new THREE.Fog('#f6c89f', 55, 120);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 300);
+
+scene.add(new THREE.HemisphereLight('#ffe9cf', '#7d8f6a', 1.5));
+const sun = new THREE.DirectionalLight('#ffc27a', 2.2);
+sun.position.set(-22, 28, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-36, right:36, top:36, bottom:-36, near:1, far:90 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+/* =====================================================================
+   4. SMALL BUILDING HELPERS
+   ===================================================================== */
+const matCache = {};
+const mat = c => matCache[c] ||= new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:.9 });
+
+function mesh(geo, material, x=0, y=0, z=0, parent=scene){
+  const m = new THREE.Mesh(geo, typeof material === 'string' ? mat(material) : material);
+  m.position.set(x,y,z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+const box  = (w,h,d,c,x,y,z,p) => mesh(new THREE.BoxGeometry(w,h,d), c, x,y,z, p);
+const cyl  = (rt,rb,h,c,x,y,z,p,seg=8) => mesh(new THREE.CylinderGeometry(rt,rb,h,seg), c, x,y,z, p);
+const cone = (r,h,c,x,y,z,p,seg=6) => mesh(new THREE.ConeGeometry(r,h,seg), c, x,y,z, p);
+const ball = (r,c,x,y,z,p) => mesh(new THREE.IcosahedronGeometry(r,0), c, x,y,z, p);
+
+function canvasTexture(w, h, draw){
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// Placeholder woven pattern. Replace with your own researched motif.
+const weave = canvasTexture(128,128,(g,w)=>{
+  const cols = ['#d9764a','#f2d36b','#4f9da6','#8e4a6b'];
+  for(let i=0;i<8;i++) for(let j=0;j<8;j++){ g.fillStyle = cols[(i+j)%4]; g.fillRect(i*w/8, j*w/8, w/8-2, w/8-2); }
+});
+const weaveMat = new THREE.MeshStandardMaterial({ map:weave, roughness:.9 });
+
+function label(text, x, y, z){
+  const tex = canvasTexture(512,96,(g,w,h)=>{
+    g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(4,4,w-8,h-8,40); g.fill();
+    g.fillStyle = '#5a3e2b'; g.font = 'bold 38px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, w/2, h/2, w-40);
+  });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:tex }));
+  s.scale.set(6, 1.12, 1); s.position.set(x,y,z); scene.add(s);
+}
+
+/* ---------- Model slot: placeholder now, your .glb later ---------- */
+const loader = new GLTFLoader();
+const mixers = [];
+function spawn(key, build, x, z, rotY=0, scale=1, y=0){
+  const root = new THREE.Group();
+  root.position.set(x,y,z); root.rotation.y = rotY; root.scale.setScalar(scale);
+  build(root);                       // procedural placeholder
+  scene.add(root);
+  if (MODELS[key]) loader.load(MODELS[key], gltf => {
+    root.clear();                    // swap placeholder for your model
+    gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    root.add(gltf.scene);
+    if (gltf.animations.length){
+      const mixer = new THREE.AnimationMixer(gltf.scene);
+      const clip = n => { const c = THREE.AnimationClip.findByName(gltf.animations, n); return c && mixer.clipAction(c); };
+      root.userData.actions = { Idle:clip('Idle'), Walk:clip('Walk') };
+      (root.userData.actions.Idle || mixer.clipAction(gltf.animations[0])).play();
+      mixers.push(mixer);
+    }
+  }, undefined, err => console.warn(`Could not load ${key}, keeping placeholder.`, err));
+  return root;
+}
+
+/* =====================================================================
+   5. WORLD: island, sea, paths, obstacles
+   ===================================================================== */
+const SHORE_X = 17, ISLAND_R = 31;
+const obstacles = [];                       // {x, z, r} circles the player cannot enter
+const block = (x,z,r) => obstacles.push({x,z,r});
+
+{ // island: a circle with its east side cut flat for the coast
+  const shape = new THREE.Shape();
+  for(let i=0;i<=64;i++){
+    const a = i/64*Math.PI*2;
+    const x = Math.min(Math.cos(a)*ISLAND_R, SHORE_X), y = Math.sin(a)*ISLAND_R;
+    i ? shape.lineTo(x,y) : shape.moveTo(x,y);
+  }
+  const g = new THREE.ExtrudeGeometry(shape, { depth:1.5, bevelEnabled:false });
+  g.rotateX(-Math.PI/2); g.translate(0,-1.5,0);
+  mesh(g, '#9dbb6a');
+  box(3.2, .12, 34, '#efd49a', SHORE_X-1.6, .02, 0);            // beach strip
+  cyl(4.6,4.6,.1,'#e3c088', 0,.05,0, scene, 20);                // village square
+  box(14,.08,2.2,'#e3c088', -9,.04,1);                          // path west
+  box(14,.08,2.2,'#e3c088',  9,.05,0);                          // path east
+  box(2.2,.08,14,'#e3c088',  0,.04,-9);                         // path north
+  box(2.2,.08,12,'#e3c088',  0,.04,10);                         // path south
+}
+
+const seaGeo = new THREE.PlaneGeometry(260,260,60,60); seaGeo.rotateX(-Math.PI/2);
+const sea = mesh(seaGeo, new THREE.MeshStandardMaterial({ color:'#5db4d6', flatShading:true, roughness:.35, metalness:.1 }), 0,-.8,0);
+sea.castShadow = false;
+
+// village square: flower planter and signpost
+cyl(1.1,.9,.6,'#b5774a',0,.35,0);  block(0,0,1.3);
+for(let i=0;i<9;i++){ const a=i*.7; ball(.3, ['#e96a6a','#f2c14e','#fff0d0'][i%3], Math.cos(a)*.65, .8, Math.sin(a)*.65); }
+ball(.55,'#6f9a5b',0,1,0);
+label('Warisan Sabah', 0, 3, 0);
+
+/* ---------- Trees ---------- */
+function palm(g){
+  for(let i=0;i<5;i++) cyl(.16,.2,.8,'#9a7048', i*.08, .4+i*.75, 0, g, 6);
+  for(let i=0;i<6;i++){
+    const a = i/6*Math.PI*2, leaf = cone(.4,2.2,'#5f9a55', .4+Math.cos(a)*.9, 3.9, Math.sin(a)*.9, g, 4);
+    leaf.rotation.set(Math.sin(a)*1.85, 0, -Math.cos(a)*1.85);
+    leaf.scale.z = .3;
+  }
+}
+function jungleTree(g){
+  cyl(.22,.32,1.6,'#7a5537',0,.8,0,g,6);
+  cone(1.5,2,'#4f8250',0,2.4,0,g,7); cone(1.15,1.8,'#62995a',0,3.5,0,g,7);
+}
+[[-8,-10,1],[-12,15,.9],[11.5,12,1.1],[13,-13,1],[12,16,.9],[-22,13,1.1],[-10,22,1],[4,27,.9]]
+  .forEach(([x,z,s]) => { spawn('tree', palm, x, z, x, s); block(x,z,.5); });
+for(let i=0;i<46;i++){               // Murut forest border (north rim)
+  const a = -Math.PI*.86 + i/45*Math.PI*.72, r = 27 + (i%3)*1.4;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if (x < SHORE_X-1){ spawn('tree', jungleTree, x, z, i, .85+(i%4)*.15); block(x,z,.8); }
+}
+for(let i=0;i<60;i++){               // grass tufts, placed deterministically
+  const a = i*2.4, r = 7 + (i*3.7)%20, x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if (x < 13 && Math.abs(z) > 2.5 && Math.abs(x) > 2.5) cone(.18,.45, i%5?'#7fa653':'#f2c14e', x,.2,z);
+}
+
+/* =====================================================================
+   6. ZONE: KADAZAN-DUSUN (west)
+   ===================================================================== */
+spawn('kadazanHouse', g => {
+  for(const x of [-2.3,0,2.3]) for(const z of [-1.5,1.5]) cyl(.18,.18,1.4,'#7a5537',x,.7,z,g);
+  box(5.4,.25,3.8,'#a87448',0,1.45,0,g);
+  box(4.8,2,3.2,'#d9b27c',0,2.55,0,g);
+  const roof = cone(4,2.2,'#b5874f',0,4.65,0,g,4); roof.rotation.y = Math.PI/4; roof.scale.z = .72;
+  box(1,1.4,.1,'#6d4a30',0,2.25,1.62,g);
+  for(const x of [-1.5,1.5]) box(.8,.7,.1,'#8b5e3c',x,2.7,1.62,g);
+  for(let i=0;i<4;i++) box(1.2,.18,.4,'#a87448',0,1.3-i*.32,2.1+i*.35,g);
+}, -22, -6, .5);
+block(-22,-6,3.3);
+
+for(let i=0;i<5;i++) for(let j=0;j<4;j++){          // paddy field
+  const x = -21+i*1.9, z = 7+j*1.5;
+  box(1.6,.08,1.2,'#8c6b45', x,.05,z);
+  for(let k=0;k<5;k++) cone(.12,.7,'#e2bd4f', x-.55+k*.28, .42, z+(k%2)*.25);
+}
+function basket(g){                                  // wakid-style harvest basket
+  cyl(.5,.34,1,weaveMat,0,.55,0,g,9); cyl(.56,.56,.12,'#8b5e3c',0,1.08,0,g,9);
+  ball(.38,'#e2bd4f',0,1.15,0,g);
+}
+[[-17.6,-3,1],[-16.4,-3.8,.75],[-11,7.6,.9]].forEach(([x,z,s]) => { spawn('basket', basket, x, z, 0, s); block(x,z,.55); });
+spawn('gong', g => {
+  for(const x of [-1.4,1.4]) box(.2,2.3,.2,'#6d4a30',x,1.15,0,g);
+  box(3.2,.2,.25,'#6d4a30',0,2.3,0,g);
+  for(const x of [-.65,.65]){
+    box(.04,.45,.04,'#4a3525',x,2,0,g);
+    const d = cyl(.55,.55,.18,'#c9a04a',x,1.3,0,g,14); d.rotation.x = Math.PI/2;
+    const n = ball(.16,'#e8c568',x,1.3,.13,g); n.scale.z = .6;
+  }
+}, -13, -5, .35);
+block(-13,-5,1.6);
+label('Kadazan-Dusun', -19, 7, -3);
+
+/* =====================================================================
+   7. ZONE: BAJAU (east coast)
+   ===================================================================== */
+const PIER = { x0:SHORE_X-.5, x1:27, halfW:1.7 };
+for(let x=PIER.x0+.4; x<PIER.x1; x+=.8) box(.72,.18,PIER.halfW*2+.3, '#b08355', x,.02,0);
+for(let x=18; x<=27; x+=3) for(const z of [-1.9,1.9]){ cyl(.17,.17,2.4,'#7a5537',x,-.3,z); ball(.2,'#e9b44c',x,1,z); }
+
+const boat = spawn('lepaBoat', g => {
+  const hull = mesh(new THREE.SphereGeometry(1,10,6,0,Math.PI*2,Math.PI/2,Math.PI/2), '#a9653f', 0,.7,0, g);
+  hull.scale.set(3.2,.9,1.1);
+  box(5.4,.14,1.5,'#d9b27c',0,.72,0,g);
+  box(1.8,.8,1.2,'#e8d3a8',-.7,1.2,0,g); box(2.1,.15,1.5,'#b5533c',-.7,1.68,0,g);
+  cyl(.07,.07,3.6,'#6d4a30',.9,2.5,0,g);
+  const sail = new THREE.Shape(); sail.moveTo(0,0); sail.lineTo(2,.2); sail.lineTo(0,2.8);
+  mesh(new THREE.ShapeGeometry(sail), new THREE.MeshStandardMaterial({ map:weave, side:THREE.DoubleSide }), .98,1.4,0, g);
+  for(const s of [-1,1]) box(.9,.2,.25,'#e9b44c',s*3.1,.95,0,g).rotation.z = s*.5;
+}, 22.5, 5.2, .15, 1, -.7);
+
+function stall(g, frame, roofMat){
+  for(const x of [-1.5,1.5]) for(const z of [-.9,.9]) cyl(.09,.09,2.4,frame,x,1.2,z,g);
+  box(3.3,.18,1.9,frame,0,1,0,g);
+  box(3.8,.2,2.5,roofMat,0,2.5,0,g).rotation.x = .12;
+}
+spawn('wovenStall', g => {
+  stall(g,'#8b5e3c',weaveMat);
+  for(let i=0;i<4;i++) cyl(.32,.32,.1,weaveMat,-1.1+i*.73,1.15,0,g,12);
+  box(2.6,.8,.06,weaveMat,0,.55,.95,g);
+}, 12.5, -6, -.35);
+block(12.5,-6,2);
+[[14.5,7,.5],[15.4,6,.35]].forEach(([x,z,r]) => { cyl(r,r,.9,'#8b5e3c',x,.45,z); block(x,z,r+.1); });
+label('Bajau Laut', 20, 5.2, -2);
+
+/* =====================================================================
+   8. ZONE: MURUT (north, by the forest)
+   ===================================================================== */
+spawn('muruthouse', g => {
+  for(let x=-4;x<=4;x+=1.6) for(const z of [-1.3,1.3]) cyl(.16,.16,1.2,'#6d4a30',x,.6,z,g);
+  box(9,.22,3.4,'#8b5e3c',0,1.25,0,g);
+  box(8.4,1.7,2.8,'#b98a5a',0,2.2,0,g);
+  for(const s of [-1,1]) box(9.4,.22,2.3,'#7d6a42',0,3.55,s*.92,g).rotation.x = s*.62;
+  for(const x of [-2.8,0,2.8]) box(.85,1.25,.1,'#5a3e2b',x,1.98,1.42,g);
+}, -1, -24, 0);
+block(-3.5,-24,2.6); block(1.5,-24,2.6);
+
+spawn('bambooStall', g => {
+  stall(g,'#b9a85a','#8a9a4a');
+  for(let i=0;i<7;i++) cyl(.12,.12,.55+(i%3)*.15,'#cdbb68',-1.2+i*.4,1.4,0,g);
+}, -8.5, -17, .5);
+block(-8.5,-17,2);
+
+// lansaran: low springy platform
+box(4,.25,3,'#a87448',8,.45,-18);
+for(const x of [6.3,9.7]) for(const z of [-19.2,-16.8]) cyl(.14,.14,.45,'#6d4a30',x,.22,z);
+block(8,-18,2.3);
+for(const [cx,cz] of [[5,-23],[11,-21],[-13,-21]]){   // bamboo clumps
+  for(let i=0;i<6;i++){ const h=3+(i%3)*.7, x=cx+Math.cos(i)*.6, z=cz+Math.sin(i*2)*.6;
+    cyl(.1,.1,h,'#8fae4e',x,h/2,z); ball(.45,'#6f9a45',x,h,z); }
+  block(cx,cz,1.1);
+}
+label('Murut', 0, 6.4, -23);
+
+/* =====================================================================
+   8b. ZONE: BAJAU DARAT (south)  horses, stilt house, fence
+   ===================================================================== */
+MODELS.horse = null; MODELS.darathouse = null;   // your .glb paths
+function horse(coat){
+  return g => {
+    box(1.5,.65,.6,coat,0,1.15,0,g);
+    for(const x of [-.55,.55]) for(const z of [-.2,.2]) cyl(.09,.07,.9,coat,x,.45,z,g,6);
+    box(.35,.85,.34,coat,.78,1.6,0,g).rotation.z = -.55;
+    box(.6,.32,.32,coat,1.15,1.95,0,g).rotation.z = -.2;
+    for(const z of [-.1,.1]) cone(.07,.22,coat,.95,2.22,z,g,4);
+    box(.14,.8,.12,'#2b1d16',.62,1.75,0,g).rotation.z = -.55;          // mane
+    cone(.14,.9,'#2b1d16',-.9,1.0,0,g,5).rotation.z = -.5;             // tail
+    mesh(new THREE.BoxGeometry(.75,.45,.68), weaveMat, -.05,1.3,0, g);  // saddle cloth
+    cone(.12,.32,'#e9b44c',1.1,2.3,0,g,5);                              // head ornament
+    box(.06,.12,.36,'#c0392b',1.28,1.92,0,g);
+  };
+}
+spawn('horse', horse('#9a6238'), -5.5, 18, .4);  block(-5.5,18,1.1);
+spawn('horse', horse('#e8ddc8'), 6, 17.5, 2.6);  block(6,17.5,1.1);
+spawn('horse', horse('#4a3328'), -4, 23, -.3);   block(-4,23,1.1);
+spawn('darathouse', g => {
+  for(const x of [-2.4,0,2.4]) for(const z of [-1.3,1.3]) cyl(.16,.16,1.3,'#6d4a30',x,.65,z,g);
+  box(5.6,.22,3.4,'#8e2f3c',0,1.38,0,g);
+  box(5,1.8,2.8,'#d9a86c',0,2.4,0,g);
+  for(const k of [-1,1]) box(5.8,.2,2.2,'#a8506a',0,3.85,k*.9,g).rotation.x = k*.65;
+  for(const x of [-2.9,2.9]) cone(.2,.8,'#e9b44c',x,4.75,0,g,4);
+  box(.9,1.3,.1,'#5a3e2b',0,2.15,-1.42,g);
+  for(const x of [-1.6,1.6]) box(.8,.7,.1,'#8b5e3c',x,2.55,-1.42,g);
+}, 10.5, 22.5, .5);
+block(9.1,23.3,2); block(11.9,21.7,2);
+for(let x=-9;x<=-2;x+=1.4){ cyl(.1,.12,.9,'#7a5537',x,.45,20.8); block(x,20.8,.4); }
+for(const y of [.45,.75]) box(7,.1,.1,'#8b5e3c',-5.5,y,20.8);
+label('Bajau Darat', -6.5, 3.8, 19);
+
+/* =====================================================================
+   9. CHARACTERS AND GLOWING PEDESTALS
+   ===================================================================== */
+function person(shirt, hat){
+  return g => {
+    const body = new THREE.Group(); body.name = 'body'; g.add(body);
+    cyl(.28,.46,.85,shirt,0,.78,0,body);
+    ball(.42,'#e8b48a',0,1.55,0,body);
+    cone(.55,.4,hat,0,1.98,0,body,9);
+    for(const x of [-.13,.13]) ball(.055,'#3a2a20',x,1.58,.39,body);
+    for(const x of [-.17,.17]) box(.2,.4,.24,'#5a3e2b',x,.2,0,g).name = 'leg';
+  };
+}
+const player = spawn('player', person('#d9764a','#f2c14e'), 0, 6, Math.PI);
+
+const spots = ZONES.map((z,i) => {
+  const [x,zz] = z.spot;
+  cyl(.6,.75,.7,'#d8c3a0',x,.45,zz); block(x,zz,.8);
+  const gem = mesh(new THREE.OctahedronGeometry(.42), new THREE.MeshStandardMaterial({ color:z.color, emissive:z.color, emissiveIntensity:.9 }), x,1.55,zz);
+  const ring = mesh(new THREE.TorusGeometry(1.25,.07,6,32), new THREE.MeshBasicMaterial({ color:'#ffe29a', transparent:true, opacity:.85 }), x,.18,zz);
+  ring.rotation.x = Math.PI/2; ring.castShadow = false;
+  const npcPos = [[x+2,zz-1],[x-3,zz-1.1],[x+2.2,zz],[x+2.2,zz+.3]][i];
+  spawn('elder', person(['#2f2a33','#4f7d8a','#8a3f35','#1c1c22'][i], ['#a8443a','#e9d7a0','#6f9a5b','#d9a521'][i]), ...npcPos, [-.3,-1.2,-.4,-.5][i]);
+  block(...npcPos, .55);
+  return { zone:z, x, z:zz, gem, ring };
+});
+
+let mode = 'menu';   // menu | intro | play | room
+
+/* =====================================================================
+   10. AUDIO  (your files first, tiny synth chimes as fallback)
+   ===================================================================== */
+let audioCtx = null, voice = null, master, analyser;
+function ensureAudio(){
+  if (!audioCtx){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    master = audioCtx.createGain(); analyser = audioCtx.createAnalyser(); analyser.fftSize = 64;
+    master.connect(analyser).connect(audioCtx.destination);
+    master.gain.value = settings.volume;
+  }
+  audioCtx.resume();
+}
+// one synth note: all placeholder sounds are made from this
+function tone(f, dur=.8, type='sine', gain=.12, delay=0){
+  ensureAudio();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime + delay;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t+dur+.05);
+}
+function chime(freqs){ freqs.forEach((f,i) => tone(f, 1, 'sine', .15, i*.14)); }
+
+/* ---------- Background music: 3 built-in loops + your own files ---------- */
+const settings = { volume:.7, track:0, night:false };
+try { Object.assign(settings, JSON.parse(localStorage.getItem('warisan-sabah-settings'))); } catch {}
+const saveSettings = () => { try { localStorage.setItem('warisan-sabah-settings', JSON.stringify(settings)); } catch {} };
+const TRACKS = [
+  { name:'Pagi Kampung',  notes:[392,440,523,587,659,587,523,440], beat:.45, type:'sine' },
+  { name:'Petang Pantai', notes:[330,392,440,523,440,392,330,294], beat:.7,  type:'triangle' },
+  { name:'Malam Hutan',   notes:[220,262,330,294,262,196,220,165], beat:.9,  type:'sine' },
+  { name:'Senyap', notes:[], beat:1 },
+];
+if (AMBIENT_MUSIC) TRACKS.push({ name:'Lagu saya (fail)', src:AMBIENT_MUSIC });
+let musicEl = null, musicTimer = null, step = 0, ducked = false;
+function startMusic(){
+  stopMusic();
+  const tr = TRACKS[settings.track] || TRACKS[0];
+  if (tr.src){
+    musicEl = Object.assign(new Audio(tr.src), { loop:true, volume:settings.volume*.5 });
+    musicEl.play().catch(()=>{});
+  } else if (tr.notes.length){
+    ensureAudio();
+    musicTimer = setInterval(() => {
+      if (ducked || audioCtx.state !== 'running') return;
+      const n = tr.notes[step % tr.notes.length];
+      tone(n, tr.beat*2.4, tr.type, .06);
+      if (step % 4 === 0) tone(n/2, tr.beat*4, 'sine', .05);
+      step++;
+    }, tr.beat*1000);
+  }
+}
+function stopMusic(){ clearInterval(musicTimer); musicEl?.pause(); musicEl = null; }
+function duck(on){ ducked = on; if (musicEl) musicEl.volume = settings.volume*(on ? .08 : .5); }
+
+/* ---------- Instrument sounds (your file, or a synth stand-in) ---------- */
+let slotTimer = null, slotEl = null;
+function stopSlotSound(){ clearInterval(slotTimer); slotEl?.pause(); slotEl = null; duck(false); }
+const PATTERNS = {
+  gong:      { beat:420, play:i => tone([110,147,131,110][i%4], 1.4, 'sine', .3) },
+  kulintang: { beat:220, play:i => tone([523,587,698,784,698,880,784,587][i%8], .5, 'triangle', .14) },
+  reed:      { beat:380, play:i => { const f=[392,440,523,440][i%4]; tone(f,.5,'square',.04); tone(f/2,.5,'square',.03); } },
+  string:    { beat:260, play:i => tone([196,247,294,330,294,247][i%6], .6, 'sawtooth', .06) },
+  drum:      { beat:240, play:i => tone(i%4 ? 150 : 80, .18, 'triangle', .35) },
+  bamboo:    { beat:200, play:i => tone([660,520,780,520][i%4], .12, 'triangle', .2) },
+};
+function playSlot(slot){
+  stopSlotSound(); duck(true);
+  if (slot.audio){
+    slotEl = Object.assign(new Audio(slot.audio), { loop:true, volume:settings.volume });
+    slotEl.play().catch(() => toast('Fail tidak boleh dimainkan: ' + slot.audio));
+    return;
+  }
+  const pat = PATTERNS[slot.kind]; let i = 0;
+  pat.play(i++); slotTimer = setInterval(() => pat.play(i++), pat.beat);
+}
+function playPhrase(p){
+  if (!p.audio) return toast('Slot suara kosong: masukkan rakaman untuk "' + p.text + '".');
+  voice?.pause(); voice = new Audio(p.audio); voice.volume = settings.volume;
+  voice.play().catch(() => toast('Could not play ' + p.audio));
+}
+
+/* =====================================================================
+   11. UI: toast, journal, zone cards, celebration
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const SAVE_KEY = 'warisan-sabah-stamps';
+let stamps = new Set();
+try { stamps = new Set(JSON.parse(localStorage.getItem(SAVE_KEY)) || []); } catch {}
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify([...stamps])); } catch {} };
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+function drawJournal(){
+  $('#stamps').innerHTML = ZONES.map(z =>
+    `<div class="stamp ${stamps.has(z.id)?'on':''}" style="--c:${z.color}" title="${z.name}">${z.short}</div>`).join('');
+  $('#count').textContent = `${stamps.size}/${ZONES.length} cop dikumpul`;
+}
+
+let openZone = null, celebratePending = false;
+function openCard(z){
+  openZone = z; keys.clear(); resetStick();
+  const m = $('#modal');
+  m.style.setProperty('--c', z.color);
+  m.setAttribute('aria-label', z.name);
+  m.innerHTML = `
+    <div class="head"><div><h2>${z.name}</h2><small>${z.sub}</small></div><button id="closeBtn" aria-label="Close">✕</button></div>
+    <p>${z.en}</p><p class="ms">${z.ms}</p>
+    <h3>Cuba sebut</h3>
+    ${z.phrases.map((p,i)=>`<div class="phrase"><div><b>${p.text}</b> · ${p.mean}<em>${p.say}</em></div>
+      <button data-p="${i}" aria-label="Play ${p.text}">▶</button></div>`).join('')}
+    <p class="note">${z.source} Pronunciation is an approximate guide.</p>
+    <h3>Kuiz cop</h3>
+    <p><b>${z.quiz.q}</b></p><div class="options"></div>
+    <p id="feedback" aria-live="polite">${stamps.has(z.id)?'Anda sudah ada cop ini.':''}</p>`;
+  m.querySelector('#closeBtn').onclick = closeCard;
+  m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => playPhrase(z.phrases[b.dataset.p]));
+  const order = z.quiz.options.map((_,i)=>i).sort(()=>Math.random()-.5);
+  order.forEach(i => {
+    const b = document.createElement('button');
+    b.textContent = z.quiz.options[i];
+    b.onclick = () => answer(z, i, b);
+    m.querySelector('.options').append(b);
+  });
+  $('#overlay').classList.remove('hidden');
+  m.scrollTop = 0;
+  m.querySelector('#closeBtn').focus();
+}
+function answer(z, i, btn){
+  if (i !== z.quiz.answer){
+    btn.classList.add('wrong'); chime([220]);
+    $('#feedback').textContent = 'Belum tepat. ' + z.quiz.hint + ' Cuba lagi.';
+    return;
+  }
+  btn.classList.add('right'); chime([523,659,784]);
+  const isNew = !stamps.has(z.id);
+  stamps.add(z.id); save(); drawJournal();
+  $('#feedback').textContent = isNew ? 'Betul! Cop Warisan diperoleh.' : 'Betul!';
+  if (isNew && stamps.size === ZONES.length){
+    celebratePending = true;
+    $('#feedback').textContent = 'Betul! Jurnal lengkap. Tutup kad ini untuk raikan.';
+  }
+}
+function closeCard(){
+  $('#overlay').classList.add('hidden'); openZone = null; document.activeElement?.blur();
+  if (celebratePending){ celebratePending = false; celebrate(); }
+}
+function celebrate(){
+  $('#banner').classList.remove('hidden'); chime([523,659,784,1047]);
+  for(let i=0;i<90;i++){
+    const c = document.createElement('i'); c.className = 'confetti';
+    c.style.cssText = `left:${Math.random()*100}vw;background:${['#d9764a','#e9b44c','#4f9da6','#6f9a5b'][i%4]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()}s`;
+    c.onanimationend = () => c.remove(); document.body.append(c);
+  }
+  $('#keepBtn').focus();
+}
+$('#keepBtn').onclick = () => { $('#banner').classList.add('hidden'); $('#keepBtn').blur(); };
+drawJournal();
+
+/* =====================================================================
+   12. INPUT: keyboard, mouse drag, touch
+   ===================================================================== */
+const keys = new Set();
+let yaw = 0, zoom = 15, near = null, drag = null;
+const stick = { x:0, y:0, id:null };
+function resetStick(){ stick.x = stick.y = 0; stick.id = null; $('#knob').style.transform = ''; }
+
+addEventListener('keydown', e => {
+  if (e.code === 'Escape'){
+    if (openZone) closeCard();
+    else if (!$('#pause').classList.contains('hidden')) closePause();
+    else if (mode === 'room') exitRoom();
+    else if (mode === 'play') openPause();
+    return;
+  }
+  if (openZone || mode !== 'play' || !$('#pause').classList.contains('hidden')) return;
+  if (e.code.startsWith('Arrow')) e.preventDefault();
+  // E enters a room when you are next to a pedestal, otherwise it turns the camera
+  if (e.code === 'KeyE' && near){ if (!e.repeat) enterRoom(near.zone); e.preventDefault(); return; }
+  keys.add(e.code);
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { drag = { id:e.pointerId, x:e.clientX, moved:0 }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (drag?.id === e.pointerId){ const d = e.clientX-drag.x; drag.moved += Math.abs(d); drag.x = e.clientX; if (mode === 'room') roomYaw = THREE.MathUtils.clamp(roomYaw - d*.004, -.5, .5); else yaw -= d*.006; } });
+cv.addEventListener('pointerup', e => { if (drag && drag.moved < 6) tap(e); drag = null; });
+cv.addEventListener('pointercancel', () => drag = null);
+cv.addEventListener('wheel', e => zoom = THREE.MathUtils.clamp(zoom + e.deltaY*.01, 9, 24), { passive:true });
+
+const stickEl = $('#stick');
+function moveStick(e){
+  const r = stickEl.getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width/2)/40, y = (e.clientY - r.top - r.height/2)/40;
+  const l = Math.hypot(x,y); if (l>1){ x/=l; y/=l; }
+  stick.x = x; stick.y = y; $('#knob').style.transform = `translate(${x*33}px,${y*33}px)`;
+}
+stickEl.addEventListener('pointerdown', e => { stick.id = e.pointerId; stickEl.setPointerCapture(e.pointerId); moveStick(e); });
+stickEl.addEventListener('pointermove', e => { if (stick.id === e.pointerId) moveStick(e); });
+stickEl.addEventListener('pointerup', resetStick);
+stickEl.addEventListener('pointercancel', resetStick);
+$('#act').onclick = () => { if (near && mode === 'play') enterRoom(near.zone); else toast('Dekati alas yang bercahaya dahulu.'); };
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+
+/* =====================================================================
+   13. DAY / NIGHT, lanterns, fireflies, stars
+   ===================================================================== */
+const hemi = scene.children.find(o => o.isHemisphereLight);
+const DAY   = { bg:new THREE.Color('#f6c89f'), hemi:1.5, sun:2.2, sunC:new THREE.Color('#ffc27a'), hemiC:new THREE.Color('#ffe9cf') };
+const NIGHT = { bg:new THREE.Color('#161a3a'), hemi:.55, sun:.6,  sunC:new THREE.Color('#8fa8ff'), hemiC:new THREE.Color('#8d9be0') };
+let nightMix = settings.night ? 1 : 0;
+function points(n, size, color, place){
+  const a = new Float32Array(n*3);
+  for(let i=0;i<n;i++) a.set(place(i), i*3);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a,3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size, transparent:true, fog:false, depthWrite:false }));
+  scene.add(m); return m;
+}
+const R = Math.random;
+const stars = points(400, .5, '#ffffff', () => { const a=R()*6.283, r=60+R()*40; return [Math.cos(a)*r, 20+R()*40, Math.sin(a)*r]; });
+const flyHome = Array.from({length:120}, () => [(R()-.65)*50, .6+R()*2.5, (R()-.5)*50]);
+const flies = points(120, .22, '#fff38a', i => flyHome[i]);
+const petals = points(90, .2, '#fff0f0', () => [(R()-.5)*50, R()*9, (R()-.5)*50]);
+const lanternMat = new THREE.MeshStandardMaterial({ color:'#ffcf7a', emissive:'#ff9d2e', emissiveIntensity:0 });
+const lanterns = [[-3.8,-3.8],[3.8,-3.8],[-3.8,3.8],[3.8,3.8],[-14,0],[11,2.5],[2.5,-14]].map(([x,z]) => {
+  cyl(.08,.1,2.2,'#5a3e2b',x,1.1,z); mesh(new THREE.IcosahedronGeometry(.32,0), lanternMat, x,2.4,z);
+  block(x,z,.15);
+  const l = new THREE.PointLight('#ffac4d', 0, 12, 1.6); l.position.set(x,2.5,z); scene.add(l); return l;
+});
+function setNight(on){
+  settings.night = on; saveSettings();
+  document.body.classList.toggle('night', on);
+  $('#nightBtn').textContent = on ? '☀️' : '🌙';
+  $('#modeBtn').textContent = on ? '☀️ Tukar ke mod siang' : '🌙 Tukar ke mod malam';
+}
+function updateSky(dt, t){
+  nightMix = THREE.MathUtils.damp(nightMix, settings.night ? 1 : 0, 2.5, dt);
+  const n = nightMix;
+  scene.background.lerpColors(DAY.bg, NIGHT.bg, n); scene.fog.color.copy(scene.background);
+  hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n); hemi.color.lerpColors(DAY.hemiC, NIGHT.hemiC, n);
+  sun.intensity = THREE.MathUtils.lerp(DAY.sun, NIGHT.sun, n); sun.color.lerpColors(DAY.sunC, NIGHT.sunC, n);
+  lanternMat.emissiveIntensity = n*1.6; lanterns.forEach((l,i) => l.intensity = n*(14 + Math.sin(t*5+i)*2));
+  stars.material.opacity = n; flies.material.opacity = n; petals.material.opacity = 1-n;
+  const f = flies.geometry.attributes.position, p = petals.geometry.attributes.position;
+  flyHome.forEach(([x,y,z],i) => f.setXYZ(i, x+Math.sin(t*.7+i), y+Math.sin(t*1.3+i*2)*.5, z+Math.cos(t*.6+i)));
+  for(let i=0;i<p.count;i++){
+    let y = p.getY(i) - dt*.6; if (y < 0) y = 9;
+    p.setY(i,y); p.setX(i, p.getX(i) + Math.sin(t+i)*dt*.4);
+  }
+  f.needsUpdate = p.needsUpdate = true;
+}
+
+/* =====================================================================
+   14. DANCERS  (simple jointed figures; stylised moves, not exact choreography)
+   Replace with your own rigged .glb + dance animation via MODELS.dancer
+   ===================================================================== */
+MODELS.dancer = null;   // e.g. 'models/dancer.glb' with a clip per move: 'sumazau', 'igal', ...
+function makeDancer(parent, [main, accent, trim], move){
+  const root = new THREE.Group(); parent.add(root);
+  const hips = new THREE.Group(); hips.position.y = 1.1; root.add(hips);
+  cyl(.26,.42,.7,main,0,-.2,0,hips); box(.62,.1,.5,accent,0,.15,0,hips);
+  cyl(.34,.25,.75,main,0,.55,0,hips);
+  box(.1,.8,.06,accent,0,.55,.33,hips).rotation.z = .55;            // sash
+  const head = new THREE.Group(); head.position.y = 1.25; hips.add(head);
+  ball(.32,'#e8b48a',0,0,0,head); cyl(.34,.34,.12,accent,0,.24,0,head);
+  cone(.18,.38,trim,0,.48,0,head,5);
+  for(const x of [-.11,.11]) ball(.045,'#3a2a20',x,.02,.3,head);
+  const arms = [-1,1].map(side => {
+    const sh = new THREE.Group(); sh.position.set(side*.38,.82,0); hips.add(sh);
+    cyl(.1,.09,.55,main,0,-.27,0,sh);
+    const el = new THREE.Group(); el.position.y = -.55; sh.add(el);
+    cyl(.08,.07,.5,'#e8b48a',0,-.25,0,el); ball(.1,'#e8b48a',0,-.55,0,el);
+    if (move === 'igal') for(let i=-1;i<=1;i++) cone(.025,.28,'#e9b44c',i*.06,-.74,0,el,4).rotation.x = Math.PI;
+    return { sh, el, side };
+  });
+  const legs = [-1,1].map(side => {
+    const g = new THREE.Group(); g.position.set(side*.17,-.4,0); hips.add(g);
+    cyl(.1,.08,.65,trim,0,-.33,0,g); box(.2,.1,.3,'#e8b48a',0,-.66,.06,g);
+    return g;
+  });
+  let poles = null;
+  if (move === 'magunatip') poles = [-1,1].map(side => {
+    const c = cyl(.07,.07,3,'#cdbb68',0,.12,side*.4,parent); c.rotation.z = Math.PI/2; return { c, side };
+  });
+  return { root, hips, head, arms, legs, poles, move, t:Math.random()*5, energy:.3 };
+}
+// every move: a = [arm raise, raise swing, elbow bend, elbow swing, forward reach]
+const MOVES = {
+  sumazau:  { speed:3.2, a:[1.1,.28,.3,.3,0],   bounce:.08, sway:.10, turn:.15, step:.25 },
+  sumazau2: { speed:2.8, a:[.8,.45,.5,.4,.1],   bounce:.10, sway:.16, turn:.35, step:.2 },
+  magarang: { speed:3.8, a:[1.5,.35,.4,.5,0],   bounce:.12, sway:.08, turn:.5,  step:.35 },
+  igal:     { speed:1.8, a:[1.2,.6,1.3,.8,.35], bounce:.04, sway:.22, turn:.6,  step:.1, alt:true },
+  limbai:   { speed:1.6, a:[.9,.4,.8,.5,.6],    bounce:.05, sway:.14, turn:1.2, step:.15, alt:true },
+  lellang:  { speed:2.6, a:[1.5,.5,.9,.6,.1],   bounce:.14, sway:.2,  turn:.4,  step:.4, alt:true },
+  magunatip:{ speed:6,   a:[.9,.2,.5,.3,.2],    bounce:.28, sway:0,   turn:0,   step:.45 },
+  runsai:   { speed:2.2, a:[.7,.35,.9,.4,.45],  bounce:.06, sway:.2,  turn:.8,  step:.2 },
+  kudapasu: { speed:5,   a:[1.4,.8,.7,.9,.35],  bounce:.3,  sway:.15, turn:.7,  step:.6, alt:true },
+  angalang: { speed:3,   a:[1.7,.5,.7,.6,.3],   bounce:.12, sway:.12, turn:1.6, step:.45, alt:true },
+  lansaran: { speed:4,   a:[2.2,.3,.2,.2,0],    bounce:.75, sway:0,   turn:.2,  step:0 },
+};
+function dance(d, dt, active){
+  const m = MOVES[d.move];
+  d.energy = THREE.MathUtils.damp(d.energy, active ? 1 : .3, 3, dt);
+  const e = d.energy; d.t += dt*m.speed*(.45 + .55*e);
+  const t = d.t, [raise, swing, bend, bsw, fwd] = m.a;
+  d.arms.forEach(({sh,el,side},i) => {
+    const ph = m.alt ? i*Math.PI : 0;
+    sh.rotation.z = side*(raise*(.5+.5*e) + Math.sin(t+ph)*swing*e);
+    sh.rotation.x = -fwd*e + Math.cos(t+ph)*.15*e;
+    el.rotation.z = side*(bend + Math.sin(t+ph-1)*bsw)*e;
+    el.rotation.y = d.move === 'igal' ? Math.sin(t*1.5+ph)*1.2*e : 0;
+  });
+  d.hips.position.y = 1.1 + Math.abs(Math.sin(t))*m.bounce*e;
+  d.hips.position.x = Math.sin(t*.5)*m.sway*e;
+  d.hips.rotation.y = Math.sin(t*.25)*m.turn*e;
+  d.hips.rotation.z = Math.sin(t*.5)*m.sway*.35*e;
+  d.head.rotation.z = -d.hips.rotation.z*1.5;
+  d.legs.forEach((l,i) => l.rotation.x = Math.max(0, Math.sin(t + i*Math.PI))*-m.step*e);
+  d.poles?.forEach(({c,side}) => c.position.z = side*(.12 + Math.abs(Math.sin(t*.5))*.55*e + .05));
+}
+
+/* =====================================================================
+   15. HERITAGE ROOM  (3 slots: instrument + its dancer)
+   ===================================================================== */
+let room = null, roomZone = null, roomYaw = 0, activeSlot = -1, allDance = false;
+const SLOT_X = [-5.2, 0, 5.2];
+function instrument(kind, g){
+  const stick = (x,c) => cyl(.07,.07,1.2,c,x,.6,0,g);
+  if (kind === 'gong'){
+    stick(-.9,'#6d4a30'); stick(.9,'#6d4a30'); box(2,.12,.14,'#6d4a30',0,1.55,0,g);
+    cyl(.07,.07,.4,'#6d4a30',-.9,1.3,0,g); cyl(.07,.07,.4,'#6d4a30',.9,1.3,0,g);
+    cyl(.6,.6,.2,'#c9a04a',0,.82,0,g,16).rotation.x = Math.PI/2; ball(.18,'#f0d27a',0,.82,.14,g);
+  } else if (kind === 'kulintang'){
+    box(2.4,.3,.7,'#8b3a2e',0,.45,0,g); stick(-1,'#6d4a30'); stick(1,'#6d4a30');
+    for(let i=0;i<7;i++){ const r=.2-i*.012, x=-.95+i*.32; cyl(r,r,.16,'#c9a04a',x,.73,0,g,10); ball(.07,'#f0d27a',x,.85,0,g); }
+  } else if (kind === 'drum'){
+    cyl(.55,.45,1,'#8b5e3c',0,.55,0,g,12); cyl(.57,.57,.08,'#f1e2c3',0,1.08,0,g,12);
+    cyl(.6,.6,.1,'#c0392b',0,.9,0,g,12);
+  } else if (kind === 'bamboo'){
+    for(let i=0;i<6;i++){ const h=1.6-i*.16; cyl(.13,.13,h,'#cdbb68',-.75+i*.3,h/2,0,g); cyl(.14,.14,.05,'#8b7a3a',-.75+i*.3,h*.7,0,g); }
+    box(2,.12,.3,'#6d4a30',0,.1,0,g);
+  } else if (kind === 'reed'){
+    stick(0,'#6d4a30'); ball(.4,'#b5774a',0,1.3,0,g);
+    for(let i=0;i<7;i++) cyl(.05,.05,1.2-Math.abs(i-3)*.12,'#e0c878',-.3+i*.1,1.95,0,g);
+    cyl(.07,.07,.6,'#7a5537',.55,1.3,0,g).rotation.z = Math.PI/2;
+  } else {
+    const tube = cyl(.3,.3,2.1,'#cdbb68',0,.9,0,g,12); tube.rotation.z = Math.PI/2;
+    for(let i=0;i<5;i++) box(1.8,.02,.02,'#4a3525',0,1.2,-.16+i*.08,g);
+    for(const x of [-.7,.7]) box(.2,.8,.5,'#6d4a30',x,.4,0,g);
+  }
+}
+function buildRoom(z){
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color('#3a241a');
+  const amb = new THREE.HemisphereLight(); const key = new THREE.DirectionalLight('#ffd6a0', 1.3);
+  key.position.set(3,9,8); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left:-12, right:12, top:10, bottom:-6 });
+  sc.add(amb, key);
+  for(let i=0;i<20;i++) box(1,.2,12, i%2 ? '#a87448' : '#9a6a40', -9.5+i, -.1, 0, sc);
+  box(20,8,.4,'#d9b98a',0,4,-4.2,sc);
+  for(const x of [-9.8,-2.6,2.6,9.8]) box(.45,8,.45,'#6d4a30',x,4,-3.9,sc);
+  const band = weave.clone(); band.wrapS = THREE.RepeatWrapping; band.repeat.set(10,1); band.needsUpdate = true;
+  mesh(new THREE.PlaneGeometry(20,1.1), new THREE.MeshStandardMaterial({ map:band }), 0,5.6,-3.98, sc);
+  const windowMat = new THREE.MeshBasicMaterial();
+  for(const x of [-5.2,0,5.2]){ box(2.4,1.8,.1,'#6d4a30',x,3.5,-3.98,sc); mesh(new THREE.PlaneGeometry(2.1,1.5), windowMat, x,3.5,-3.9, sc); }
+  const eq = Array.from({length:26}, (_,i) => box(.3,1,.2,z.color, -6.25+i*.5, .2, -3.7, sc));
+  const slots = z.slots.map((slot,i) => {
+    const g = new THREE.Group(); g.position.x = SLOT_X[i]; sc.add(g);
+    const stage = cyl(2.2,2.3,.25, slot.move === 'lansaran' ? '#c79a63' : '#7d5236', 0,.12,0, g, 24);
+    const tools = new THREE.Group(); tools.position.set(-.85,.25,-.7); tools.scale.setScalar(.9); g.add(tools);
+    instrument(slot.kind, tools);
+    const holder = new THREE.Group(); holder.position.set(.65,.25,.5); g.add(holder);
+    const dancer = makeDancer(holder, z.attire, slot.move);
+    if (MODELS.dancer) loader.load(MODELS.dancer, gl => {
+      dancer.root.visible = false; holder.add(gl.scene);
+      const clip = THREE.AnimationClip.findByName(gl.animations, slot.move) || gl.animations[0];
+      if (clip){ const mx = new THREE.AnimationMixer(gl.scene); mx.clipAction(clip).play(); dancer.mixer = mx; }
+    });
+    if (slot.move === 'kudapasu'){
+      const h = new THREE.Group(); h.position.set(1.55,.25,-.8); h.scale.setScalar(.65); g.add(h); horse('#9a6238')(h);
+    }
+    const spot = new THREE.SpotLight('#fff0c0', 0, 16, .42, .6, 1); spot.position.set(0,8,3); spot.target = stage; g.add(spot);
+    stage.userData.slot = i; g.traverse(o => o.userData.slot = i);
+    return { dancer, spot, group:g };
+  });
+  return { scene:sc, slots, eq, amb, windowMat };
+}
+function transition(fn){
+  $('#fade').classList.add('on');
+  setTimeout(() => { fn(); $('#fade').classList.remove('on'); }, 360);
+}
+let switching = false;
+function enterRoom(z){
+  if (switching) return;
+  switching = true; keys.clear(); resetStick();
+  transition(() => {
+    switching = false; mode = 'room'; roomZone = z; room = buildRoom(z); roomYaw = 0; activeSlot = -1; allDance = false;
+    document.body.classList.remove('playing'); document.body.classList.add('inroom');
+    $('#roomTop').classList.remove('hidden'); $('#slots').classList.remove('hidden'); $('#prompt').classList.add('hidden');
+    $('#roomTop').style.setProperty('--c', z.color); $('#slots').style.setProperty('--c', z.color);
+    $('#roomName').textContent = 'Bilik Warisan ' + (z.room || z.name.split(' ')[0]);
+    $('#slots').innerHTML = z.slots.map((s,i) => `<button data-s="${i}" aria-pressed="false"><b>${s.tool}</b>💃 ${s.dance}</button>`).join('');
+    $('#slots').querySelectorAll('button').forEach(b => b.onclick = () => pickSlot(+b.dataset.s));
+    toast('Pilih satu slot untuk main bunyi dan tarian.');
+  });
+}
+function markSlots(){
+  $('#slots').querySelectorAll('button').forEach((b,i) => { b.classList.toggle('on', i===activeSlot); b.setAttribute('aria-pressed', i===activeSlot); });
+}
+function pickSlot(i){
+  allDance = false; activeSlot = activeSlot === i ? -1 : i; markSlots();
+  if (activeSlot < 0) stopSlotSound(); else playSlot(roomZone.slots[i]);
+}
+function exitRoom(){
+  if (switching) return;
+  switching = true; stopSlotSound();
+  transition(() => {
+    switching = false; mode = 'play'; room.scene.traverse(o => o.geometry?.dispose()); room = null;
+    document.body.classList.add('playing'); document.body.classList.remove('inroom');
+    $('#roomTop').classList.add('hidden'); $('#slots').classList.add('hidden');
+  });
+}
+const camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), lookNow = new THREE.Vector3(0,2,0);
+function updateRoom(dt, t){
+  room.slots.forEach((s,i) => {
+    const on = allDance || i === activeSlot;
+    dance(s.dancer, dt, on); s.dancer.mixer?.update(on ? dt : dt*.3);
+    s.spot.intensity = THREE.MathUtils.damp(s.spot.intensity, on ? 60 : 0, 5, dt);
+  });
+  room.amb.intensity = THREE.MathUtils.lerp(1.6, .7, nightMix);
+  room.windowMat.color.lerpColors(DAY.bg, NIGHT.bg, nightMix);
+  const data = spectrum();
+  room.eq.forEach((b,i) => { b.scale.y = .15 + data[i % data.length]*1.6; b.position.y = b.scale.y/2; });
+  // frame all three slots, or zoom in on the chosen one (useful on phones)
+  const fx = activeSlot < 0 ? 0 : SLOT_X[activeSlot];
+  const half = activeSlot < 0 ? 8 : 3.4;
+  const dist = Math.max(half / (Math.tan(THREE.MathUtils.degToRad(25))*camera.aspect), 9);
+  camGoal.set(fx + Math.sin(roomYaw)*dist, 2.5 + dist*.16, Math.cos(roomYaw)*dist);
+  lookGoal.set(fx, 1.7, 0);
+  camera.position.lerp(camGoal, 1-Math.exp(-4*dt)); lookNow.lerp(lookGoal, 1-Math.exp(-4*dt)); camera.lookAt(lookNow);
+}
+
+/* =====================================================================
+   16. TAP, MENU, INTRO, PAUSE, VISUALIZER
+   ===================================================================== */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function tap(e){
+  ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
+  if (mode === 'room'){
+    const hit = ray.intersectObjects(room.slots.map(s => s.group), true).find(h => h.object.userData.slot !== undefined);
+    if (hit) pickSlot(hit.object.userData.slot);
+  } else if (mode === 'play'){           // click / tap a community's gem to walk into its room
+    const s = spots.find(s => ray.intersectObjects([s.gem, s.ring]).length);
+    if (s) enterRoom(s.zone);
+  }
+}
+let fakeData = new Array(16).fill(0);
+function spectrum(){
+  if (slotEl || (musicEl && !musicEl.paused)){     // audio files: animated bars
+    const t = performance.now()/1000;
+    return fakeData.map((_,i) => .25 + .5*Math.abs(Math.sin(t*(3+i%5)+i)));
+  }
+  if (!analyser) return fakeData;
+  const a = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(a);
+  return Array.from(a.slice(0,16), v => v/255);
+}
+const viz = $('#viz').getContext('2d');
+function drawViz(){
+  viz.clearRect(0,0,90,30); viz.fillStyle = '#d9764a';
+  spectrum().slice(0,12).forEach((v,i) => viz.fillRect(i*7.5, 30-(3+v*27), 5, 3+v*27));
+}
+
+const POS_KEY = 'warisan-sabah-pos';
+const savedPos = () => { try { return JSON.parse(localStorage.getItem(POS_KEY)); } catch { return null; } };
+function savePos(){ try { localStorage.setItem(POS_KEY, JSON.stringify([player.position.x, player.position.z])); } catch {} }
+addEventListener('pagehide', () => { if (mode !== 'menu') savePos(); });
+
+function beginPlay(){
+  mode = 'play'; document.body.classList.add('playing'); document.body.classList.remove('cine');
+  $('#story').classList.add('hidden'); camTarget.copy(player.position);
+}
+const STORY = [
+  { cam:[0,0],   text:'Selamat datang ke Warisan Sabah. Sebuah kampung kecil waktu petang yang tenang.' },
+  { cam:[-17,0], text:'Di barat, padi menguning dan gong Kadazan-Dusun bergema.' },
+  { cam:[20,0],  text:'Di timur, perahu lepa Bajau Laut terapung di tepi jeti.' },
+  { cam:[0,-19], text:'Di utara, rumah panjang Murut berdiri di tepi hutan.' },
+  { cam:[0,17],  text:'Di selatan, kuda Bajau Darat berhias warna-warni. Jom terokai!' },
+];
+let page = 0;
+function showStory(){ $('#storyText').textContent = STORY[page].text; }
+$('#playBtn').onclick = () => {
+  ensureAudio(); startMusic();
+  stamps.clear(); save(); drawJournal(); player.position.set(0,0,6); yaw = 0; savePos();
+  $('#menu').classList.add('hidden'); $('#story').classList.remove('hidden');
+  document.body.classList.add('cine'); mode = 'intro'; page = 0; showStory(); $('#nextBtn').focus();
+};
+$('#nextBtn').onclick = () => { if (++page < STORY.length) showStory(); else beginPlay(); };
+$('#skipBtn').onclick = beginPlay;
+$('#resumeBtn').disabled = !savedPos();
+$('#resumeBtn').onclick = () => {
+  ensureAudio(); startMusic();
+  const p = savedPos(); if (p && walkable(...p)) player.position.set(p[0],0,p[1]);
+  $('#menu').classList.add('hidden'); beginPlay();
+};
+function openPause(){ keys.clear(); resetStick(); $('#pause').classList.remove('hidden'); $('#backBtn').focus(); }
+function closePause(){ $('#pause').classList.add('hidden'); document.activeElement?.blur(); }
+$('#settingsBtn').onclick = () => { ensureAudio(); startMusic(); openPause(); };
+$('#pauseBtn').onclick = openPause; $('#roomMenuBtn').onclick = openPause;
+$('#backBtn').onclick = closePause;
+$('#homeBtn').onclick = () => {
+  if (mode !== 'menu') savePos();
+  stopSlotSound(); closePause(); mode = 'menu'; room = null;
+  document.body.classList.remove('playing','inroom','cine');
+  $('#roomTop').classList.add('hidden'); $('#slots').classList.add('hidden');
+  $('#menu').classList.remove('hidden'); $('#resumeBtn').disabled = !savedPos();
+};
+const trackSel = $('#track');
+function fillTracks(){ trackSel.innerHTML = ''; TRACKS.forEach((t,i) => trackSel.add(new Option(t.name, i))); trackSel.value = settings.track; }
+if (!TRACKS[settings.track]) settings.track = 0;
+fillTracks();
+trackSel.onchange = () => { settings.track = +trackSel.value; saveSettings(); ensureAudio(); startMusic(); };
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  TRACKS.push({ name:f.name, src:URL.createObjectURL(f) });
+  settings.track = TRACKS.length-1; fillTracks(); ensureAudio(); startMusic();   // this session only
+};
+$('#vol').value = settings.volume;
+$('#vol').oninput = e => {
+  settings.volume = +e.target.value; saveSettings();
+  if (master) master.gain.value = settings.volume;
+  if (slotEl) slotEl.volume = settings.volume;
+  duck(ducked);
+};
+$('#modeBtn').onclick = () => setNight(!settings.night);
+$('#nightBtn').onclick = e => { setNight(!settings.night); e.target.blur(); };
+$('#infoBtn').onclick = () => { stopSlotSound(); activeSlot = -1; allDance = false; markSlots(); openCard(roomZone); };
+$('#allBtn').onclick = e => {
+  allDance = !allDance; activeSlot = -1; markSlots();
+  if (allDance) playSlot({ kind:'gong', audio:roomZone.slots[0].audio }); else stopSlotSound();
+  e.target.blur();
+};
+$('#exitBtn').onclick = exitRoom;
+setNight(settings.night);
+
+/* =====================================================================
+   17. GAME LOOP
+   ===================================================================== */
+function walkable(x,z){
+  const onLand = x < SHORE_X - .2 && Math.hypot(x,z) < ISLAND_R - .8;
+  const onPier = x >= PIER.x0-.4 && x < PIER.x1-.4 && Math.abs(z) < PIER.halfW;
+  if (!onLand && !onPier) return false;
+  return !obstacles.some(o => Math.hypot(x-o.x, z-o.z) < o.r + .35);
+}
+
+const clock = new THREE.Clock();
+const camTarget = new THREE.Vector3().copy(player.position);
+const projected = new THREE.Vector3();
+let walkPhase = 0, wasWalking = false;
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  let walking = false;
+  const paused = !$('#pause').classList.contains('hidden');
+  updateSky(dt, t); drawViz();
+  if (mode === 'room'){ if (!paused) updateRoom(dt, t); renderer.render(room.scene, camera); return; }
+
+  if (mode === 'play' && !openZone && !paused){
+    const has = (...c) => c.some(k => keys.has(k));
+    if (has('KeyQ')) yaw += 1.8*dt;
+    if (has('KeyE')) yaw -= 1.8*dt;
+    let ix = (has('KeyD','ArrowRight')?1:0) - (has('KeyA','ArrowLeft')?1:0) + stick.x;
+    let iz = (has('KeyS','ArrowDown')?1:0) - (has('KeyW','ArrowUp')?1:0) + stick.y;
+    const len = Math.hypot(ix,iz);
+    if (len > .15){
+      if (len > 1){ ix/=len; iz/=len; }
+      // rotate input by camera yaw so "up" is always away from the camera
+      const dx = ix*Math.cos(yaw) + iz*Math.sin(yaw), dz = -ix*Math.sin(yaw) + iz*Math.cos(yaw);
+      const p = player.position, nx = p.x + dx*7*dt, nz = p.z + dz*7*dt;
+      if (walkable(nx, p.z)) p.x = nx;          // per-axis test lets you slide along walls
+      if (walkable(p.x, nz)) p.z = nz;
+      const want = Math.atan2(dx,dz);
+      player.rotation.y += Math.atan2(Math.sin(want-player.rotation.y), Math.cos(want-player.rotation.y)) * Math.min(1, dt*12);
+      walking = true;
+    }
+  }
+
+  // placeholder walk bounce, or Idle/Walk clips from your model
+  const acts = player.userData.actions;
+  if (acts && walking !== wasWalking){
+    const from = walking ? acts.Idle : acts.Walk, to = walking ? acts.Walk : acts.Idle;
+    if (to){ from?.fadeOut(.2); to.reset().fadeIn(.2).play(); }
+  }
+  wasWalking = walking;
+  walkPhase = walking ? walkPhase + dt*11 : 0;
+  const body = player.getObjectByName('body');
+  if (body) body.position.y = Math.abs(Math.sin(walkPhase))*.12;
+  player.children.filter(c => c.name==='leg').forEach((l,i) => l.position.z = Math.sin(walkPhase + i*Math.PI)*.18);
+  mixers.forEach(m => m.update(dt));
+
+  // nearest interactable
+  near = mode === 'play' ? spots.find(s => Math.hypot(player.position.x-s.x, player.position.z-s.z) < 2.6) || null : null;
+  spots.forEach((s,i) => {
+    s.gem.rotation.y = t; s.gem.position.y = 1.55 + Math.sin(t*2+i)*.15;
+    s.ring.scale.setScalar(near===s ? 1.2 : 1 + Math.sin(t*2+i)*.05);
+  });
+
+  // water and boat
+  const pos = seaGeo.attributes.position;
+  for(let i=0;i<pos.count;i++) pos.setY(i, Math.sin(pos.getX(i)*.35+t)*.09 + Math.cos(pos.getZ(i)*.3+t*.8)*.09);
+  pos.needsUpdate = true;
+  boat.position.y = -.7 + Math.sin(t*1.4)*.08; boat.rotation.z = Math.sin(t)*.025;
+
+  // smooth follow camera
+  camTarget.lerp(player.position, 1 - Math.pow(.002, dt));
+  const dist = zoom * (camera.aspect < 1 ? 1.35 : 1);
+  camera.position.set(camTarget.x + Math.sin(yaw)*dist, camTarget.y + dist*.68, camTarget.z + Math.cos(yaw)*dist);
+  camera.lookAt(camTarget.x, camTarget.y+1.2, camTarget.z);
+  if (mode === 'menu'){ camera.position.set(Math.sin(t*.08)*34, 17, Math.cos(t*.08)*34); camera.lookAt(0,1,-3); }
+  if (mode === 'intro'){
+    const [cx,cz] = STORY[page].cam;
+    camGoal.set(cx*.8, 10, cz*.8+15); camera.position.copy(lookNow.lerp(camGoal, 1-Math.exp(-2*dt)));
+    camera.lookAt(camera.position.x, 1, camera.position.z-14);
+  }
+
+  // floating prompt above the nearby pedestal
+  const prompt = $('#prompt');
+  if (near && !openZone && !paused && $('#banner').classList.contains('hidden')){
+    projected.set(near.x, 2.7, near.z).project(camera);
+    const html = `Tekan <kbd>E</kbd> untuk masuk · ${near.zone.name}`;
+    if (prompt.dataset.id !== near.zone.id){ prompt.innerHTML = html; prompt.dataset.id = near.zone.id; }
+    prompt.classList.remove('hidden');
+    const half = prompt.offsetWidth/2 + 6;
+    prompt.style.left = THREE.MathUtils.clamp((projected.x+1)/2*innerWidth, half, Math.max(half, innerWidth-half)) + 'px';
+    prompt.style.top = Math.max(60, (1-projected.y)/2*innerHeight) + 'px';
+  } else prompt.classList.add('hidden');
+
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
